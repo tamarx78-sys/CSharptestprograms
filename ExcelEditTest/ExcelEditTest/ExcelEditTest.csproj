@@ -75,6 +75,8 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Diagnostics\PathAnalyzer.cs" />
+    <Compile Include="Diagnostics\NativeFileApi.cs" />
+    <Compile Include="Diagnostics\PermissionProbe.cs" />
     <Compile Include="Diagnostics\SaveTestRunner.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Xlsx\CellData.cs" />

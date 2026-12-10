@@ -62,7 +62,23 @@ GitHub Actions (`.github/workflows/build.yml`) でも Release ビルドを行い
      | 一時ファイル(同フォルダ)→File.Replace | 置き換え方式 (NAS 等で失敗しやすい) |
      | 一時ファイル(同フォルダ)→削除+File.Move | 削除してから名前変更 |
      | 一時ファイル(ローカル%TEMP%)→File.Copy | ローカルで作ってからコピー |
-   - 新規作成 / 既存ファイルへの上書き
+     | 一時ファイル→File.Replace(バックアップ指定) | File.Replace にバックアップ名を渡す (上書きのみ) |
+     | ReplaceFileW フラグなし / IGNORE_MERGE_ERRORS / IGNORE_ACL_ERRORS / 両方 | Win32 の ReplaceFileW を直接呼び、フラグごとの差を見る (上書きのみ) |
+     | 一時ファイル→MoveFileEx(REPLACE_EXISTING) | 既存ファイルを上書きする名前変更 (上書きのみ) |
+     | リネーム入れ替え(既存→退避, 一時→本名) | 既存を `~$pathtest_….bak` に退避 → 一時ファイルを本名に → 退避を削除。失敗時は退避を戻す (上書きのみ) |
+   - 新規作成 / 既存ファイルへの上書き (「上書きのみ」の方式は新規作成を省略)
+   - 保存テストの前に、パス形式ごとに **権限プローブ** を行います (結果一覧では新規/上書き欄が「プローブ」)。
+     テスト用ファイルを作り、`READ_CONTROL` / `FILE_WRITE_ATTRIBUTES` / `DELETE` / `WRITE_DAC` / `WRITE_OWNER` などの
+     アクセス権を 1 つずつ要求して開けるか、DACL・所有者を同じ内容で書き戻せるかを調べます。
+     ログにはファイルシステム名 (ACL 対応か)、実行ユーザー、作成したファイルの所有者も出ます。
+     プローブの NG は「その権限がない」という情報で、保存の失敗そのものではありません。
+
+   File.Replace (ReplaceFile) は既存ファイルの ACL や属性を新しいファイルへ引き継ぐため、
+   削除+名前変更では不要な `WRITE_DAC` などの権限を要求します。共有のアクセス許可が「変更」
+   (フルコントロールではない) の場合や、NAS が ACL の書き換えを受け付けない場合に、
+   File.Replace だけがアクセス拒否 (Win32=5) になることがあります。
+   なお .NET Framework の `File.Replace(…, ignoreMetadataErrors: true)` は `IGNORE_MERGE_ERRORS` だけを付け、
+   `IGNORE_ACL_ERRORS` は付けません。
 3. 結果一覧に OK/NG、失敗した工程、例外、HResult、Win32 エラーコード (説明付き) が表示されます。
    ログの最後には、ドライブ形式と UNC 形式で結果が異なる組み合わせが ★ 付きで表示されます。
    ログはコピー / テキスト保存できます。
