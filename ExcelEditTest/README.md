@@ -19,6 +19,9 @@ Excel 本体 (COM / Interop) や外部ライブラリ (NuGet) を使わずに、
 msbuild ExcelEditTest.sln /p:Configuration=Release
 ```
 
+GitHub Actions (`.github/workflows/build.yml`) でも Release ビルドを行い、
+`ExcelEditTest.exe` と `ExcelEditTest.exe.config` を成果物 (Artifacts) としてダウンロードできます。
+
 `ExcelEditTest.exe <ファイルパス>` のように引数でファイルを渡すと起動時に開きます。
 
 ## 使い方
@@ -40,6 +43,36 @@ msbuild ExcelEditTest.sln /p:Configuration=Release
 | その他 | 文字列 |
 | 空欄 | 値・数式を消去 (書式は残る) |
 
+## 保存先テスト (ドライブレター / UNC の比較)
+
+ネットワーク上のフォルダに保存できない問題の切り分け用です。ツールバーの「保存先テスト」から開きます。
+
+1. 保存先フォルダを入力 (または「参照...」) して「解析」
+   - ドライブレター形式 (`Z:\共有\検証`) なら割り当て先の UNC (`\\server\share\検証`) を、
+     UNC 形式なら対応する割り当て済みドライブを自動で求めます (Windows の `WNetGetConnection` を使用)
+   - 自動で求められない場合は「ドライブ」「UNC」欄に直接入力できます
+2. 「保存テスト実行」で、開いているブックを次の組み合わせで保存し、読み戻して確認します
+   - パス形式: ドライブレター / UNC
+   - 保存方式:
+     | 方式 | 内容 |
+     |---|---|
+     | 一時ファイル(同フォルダ)→File.Copy | このアプリの通常保存と同じ |
+     | FileStreamへ直接ZIP書込 | 多くのライブラリの SaveAs と同じ書き方 |
+     | File.WriteAllBytes | メモリで作った内容を一括書き込み |
+     | 一時ファイル(同フォルダ)→File.Replace | 置き換え方式 (NAS 等で失敗しやすい) |
+     | 一時ファイル(同フォルダ)→削除+File.Move | 削除してから名前変更 |
+     | 一時ファイル(ローカル%TEMP%)→File.Copy | ローカルで作ってからコピー |
+   - 新規作成 / 既存ファイルへの上書き
+3. 結果一覧に OK/NG、失敗した工程、例外、HResult、Win32 エラーコード (説明付き) が表示されます。
+   ログの最後には、ドライブ形式と UNC 形式で結果が異なる組み合わせが ★ 付きで表示されます。
+   ログはコピー / テキスト保存できます。
+
+テストは元のファイルとは別の名前 (`元の名前__pathtest_…`) で行い、既定ではテスト後に削除します。
+
+実行環境の情報 (ユーザー、**管理者として実行しているか**、見えているネットワークドライブ一覧など) もログに出ます。
+通常の権限で割り当てたネットワークドライブは、管理者として実行したプロセスからは見えないことがあり、
+ドライブレター指定だけ失敗する典型的な原因になります。
+
 ## 実装の概要 (`Xlsx/`)
 
 xlsx の実体は ZIP に XML を詰めたもの (Office Open XML) なので、
@@ -51,6 +84,8 @@ xlsx の実体は ZIP に XML を詰めたもの (Office Open XML) なので、
 | `CellRef.cs` | `A1` 形式の番地 ⇔ 行・列番号の変換 |
 | `FormulaShifter.cs` | 共有数式の相対参照のずらし |
 | `CellData.cs`, `SheetInfo.cs` | 読み取り結果のデータクラス |
+| `Diagnostics/PathAnalyzer.cs` | ドライブレター ⇔ UNC の変換、実行環境の情報 |
+| `Diagnostics/SaveTestRunner.cs` | 保存方式ごとの保存テスト |
 
 ポイント:
 
