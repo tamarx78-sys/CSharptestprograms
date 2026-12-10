@@ -1,0 +1,75 @@
+<Window x:Class="ExcelEditTest.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Excel 編集テスト"
+        Height="720" Width="1100"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing">
+    <Window.CommandBindings>
+        <CommandBinding Command="ApplicationCommands.Open" Executed="Open_Executed" />
+        <CommandBinding Command="ApplicationCommands.Save" Executed="Save_Executed" CanExecute="DocumentLoaded_CanExecute" />
+        <CommandBinding Command="ApplicationCommands.SaveAs" Executed="SaveAs_Executed" CanExecute="DocumentLoaded_CanExecute" />
+    </Window.CommandBindings>
+
+    <DockPanel>
+        <!-- ファイル操作 -->
+        <ToolBar DockPanel.Dock="Top">
+            <Button Content="開く(_O)..." Command="ApplicationCommands.Open" Padding="8,2" />
+            <Button Content="上書き保存(_S)" Command="ApplicationCommands.Save" Padding="8,2" />
+            <Button Content="名前を付けて保存(_A)..." Command="ApplicationCommands.SaveAs" Padding="8,2" />
+            <Separator />
+            <TextBlock Text="シート:" VerticalAlignment="Center" Margin="6,0,4,0" />
+            <ComboBox x:Name="SheetCombo" Width="200" SelectionChanged="SheetCombo_SelectionChanged" />
+        </ToolBar>
+
+        <!-- 番地指定での読み書き -->
+        <Border DockPanel.Dock="Top" BorderBrush="#FFCCCCCC" BorderThickness="0,0,0,1" Padding="6">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="セル番地:" VerticalAlignment="Center" />
+                <TextBox x:Name="AddressBox" Width="70" Margin="4,0,12,0" VerticalContentAlignment="Center"
+                         ToolTip="例: B3" KeyDown="AddressBox_KeyDown" />
+                <TextBlock Text="値:" VerticalAlignment="Center" />
+                <TextBox x:Name="ValueBox" Width="380" Margin="4,0,8,0" VerticalContentAlignment="Center"
+                         ToolTip="数値 / 文字列 / =数式 / TRUE・FALSE。先頭に ' を付けると文字列として格納。空欄で消去。"
+                         KeyDown="ValueBox_KeyDown" />
+                <Button Content="読み取り" Width="80" Margin="0,0,4,0" Click="ReadCell_Click" />
+                <Button Content="書き込み" Width="80" Click="WriteCell_Click" />
+            </StackPanel>
+        </Border>
+
+        <StatusBar DockPanel.Dock="Bottom">
+            <StatusBarItem>
+                <TextBlock x:Name="StatusText" Text="ファイルを開いてください。" />
+            </StatusBarItem>
+            <Separator />
+            <StatusBarItem>
+                <TextBlock x:Name="CellInfoText" />
+            </StatusBarItem>
+        </StatusBar>
+
+        <!-- スプレッドシート表示 -->
+        <DataGrid x:Name="SheetGrid"
+                  AutoGenerateColumns="True"
+                  CanUserAddRows="False"
+                  CanUserDeleteRows="False"
+                  CanUserSortColumns="False"
+                  CanUserReorderColumns="False"
+                  CanUserResizeRows="False"
+                  SelectionUnit="Cell"
+                  SelectionMode="Single"
+                  HeadersVisibility="All"
+                  RowHeaderWidth="56"
+                  GridLinesVisibility="All"
+                  HorizontalGridLinesBrush="#FFD8D8D8"
+                  VerticalGridLinesBrush="#FFD8D8D8"
+                  EnableRowVirtualization="True"
+                  EnableColumnVirtualization="True"
+                  VirtualizingPanel.IsVirtualizing="True"
+                  VirtualizingPanel.VirtualizationMode="Recycling"
+                  AutoGeneratingColumn="SheetGrid_AutoGeneratingColumn"
+                  LoadingRow="SheetGrid_LoadingRow"
+                  PreparingCellForEdit="SheetGrid_PreparingCellForEdit"
+                  CellEditEnding="SheetGrid_CellEditEnding"
+                  CurrentCellChanged="SheetGrid_CurrentCellChanged" />
+    </DockPanel>
+</Window>
