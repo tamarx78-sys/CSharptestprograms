@@ -158,6 +158,20 @@ namespace ExcelEditTest
             }
         }
 
+        private void PathTest_Click(object sender, RoutedEventArgs e)
+        {
+            if (_doc == null)
+            {
+                MessageBox.Show(this, "先にテストに使う Excel ファイルを開いてください。", "情報",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            SheetGrid.CommitEdit(DataGridEditingUnit.Row, true);
+            var window = new PathTestWindow(_doc) { Owner = this };
+            window.ShowDialog();
+        }
+
         private bool SaveTo(string path)
         {
             if (_doc == null)

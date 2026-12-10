@@ -1242,45 +1242,13 @@ namespace ExcelEditTest.Xlsx
             }
 
             string fullPath = Path.GetFullPath(path);
-            if (_formulaRemoved)
-            {
-                RemoveCalcChain();
-                _formulaRemoved = false;
-            }
-
-            // 変更した XML をバイト列に戻す
-            foreach (string dirty in _dirtyParts.ToList())
-            {
-                PartEntry part = FindPart(dirty);
-                XDocument xml;
-                if (part != null && _xmlCache.TryGetValue(dirty, out xml))
-                {
-                    part.Data = SerializeXml(xml);
-                }
-            }
-
-            _dirtyParts.Clear();
-
             string dir = Path.GetDirectoryName(fullPath);
             string tempPath = Path.Combine(dir ?? ".", "~$" + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp");
             try
             {
                 using (var fs = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var zip = new ZipArchive(fs, ZipArchiveMode.Create))
                 {
-                    foreach (PartEntry part in _parts)
-                    {
-                        ZipArchiveEntry entry = zip.CreateEntry(part.EntryName, CompressionLevel.Optimal);
-                        if (part.LastWriteTime.Year >= 1980 && part.LastWriteTime.Year <= 2107)
-                        {
-                            entry.LastWriteTime = part.LastWriteTime;
-                        }
-
-                        using (Stream s = entry.Open())
-                        {
-                            s.Write(part.Data, 0, part.Data.Length);
-                        }
-                    }
+                    WritePackage(fs);
                 }
 
                 File.Copy(tempPath, fullPath, true);
@@ -1298,10 +1266,76 @@ namespace ExcelEditTest.Xlsx
                 {
                     // 一時ファイルの削除失敗は無視
                 }
+                catch (UnauthorizedAccessException)
+                {
+                    // 同上
+                }
             }
 
             FilePath = fullPath;
             IsModified = false;
+        }
+
+        /// <summary>
+        /// 現在の内容を xlsx (ZIP) としてストリームに書き出す。ストリームは閉じない。
+        /// ファイルパスや未保存フラグは変更しない (保存先の検証用にも使う)。
+        /// </summary>
+        public void WritePackage(Stream output)
+        {
+            if (output == null)
+            {
+                throw new ArgumentNullException("output");
+            }
+
+            FlushChanges();
+            using (var zip = new ZipArchive(output, ZipArchiveMode.Create, true))
+            {
+                foreach (PartEntry part in _parts)
+                {
+                    ZipArchiveEntry entry = zip.CreateEntry(part.EntryName, CompressionLevel.Optimal);
+                    if (part.LastWriteTime.Year >= 1980 && part.LastWriteTime.Year <= 2107)
+                    {
+                        entry.LastWriteTime = part.LastWriteTime;
+                    }
+
+                    using (Stream s = entry.Open())
+                    {
+                        s.Write(part.Data, 0, part.Data.Length);
+                    }
+                }
+            }
+        }
+
+        /// <summary>現在の内容を xlsx (ZIP) のバイト列として作る。</summary>
+        public byte[] BuildPackage()
+        {
+            using (var ms = new MemoryStream())
+            {
+                WritePackage(ms);
+                return ms.ToArray();
+            }
+        }
+
+        /// <summary>編集中の XML をパートのバイト列に反映する。</summary>
+        private void FlushChanges()
+        {
+            if (_formulaRemoved)
+            {
+                RemoveCalcChain();
+                _formulaRemoved = false;
+            }
+
+            foreach (string dirty in _dirtyParts.ToList())
+            {
+                PartEntry part = FindPart(dirty);
+                XDocument xml;
+                if (part != null && _xmlCache.TryGetValue(dirty, out xml))
+                {
+                    part.Data = SerializeXml(xml);
+                }
+            }
+
+            _dirtyParts.Clear();
         }
 
         private static byte[] SerializeXml(XDocument xml)

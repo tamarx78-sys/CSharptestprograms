@@ -18,6 +18,9 @@
             <Button Content="上書き保存(_S)" Command="ApplicationCommands.Save" Padding="8,2" />
             <Button Content="名前を付けて保存(_A)..." Command="ApplicationCommands.SaveAs" Padding="8,2" />
             <Separator />
+            <Button Content="保存先テスト(_T)..." Padding="8,2" Click="PathTest_Click"
+                    ToolTip="ドライブレター形式と UNC 形式の保存先で、保存の挙動を比較します" />
+            <Separator />
             <TextBlock Text="シート:" VerticalAlignment="Center" Margin="6,0,4,0" />
             <ComboBox x:Name="SheetCombo" Width="200" SelectionChanged="SheetCombo_SelectionChanged" />
         </ToolBar>
